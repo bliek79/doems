@@ -1,0 +1,28 @@
+name: DOEMS H8 performance regression forensic (observer only)
+on:
+  push:
+    branches:
+      - doems3-h8-plan72-performance-forensics
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Profile current Alpha 8.11 source without Home Assistant or battery control
+        run: python scripts/diagnose_h8_plan72_performance.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plan72-forensic-${{ matrix.python-version }}-${{ github.sha }}
+          path: build/h8-plan72-profile.json
+          if-no-files-found: warn
