@@ -1,0 +1,36 @@
+name: DOEMS H7 cancelled manual slots - exact Alpha84 regression
+on:
+  push:
+    branches:
+      - doems3-h7-terminated-manual-slots-alpha810
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+      - name: Compile all sources
+        run: python -m compileall -q custom_components/doems scripts tests
+      - name: Verify the exact reported cancelled-slot reproduction
+        run: |
+          python -m pytest -q tests/test_plan_slot_assignment_ch7.py tests/test_plan_store_persistence_ch7.py
+      - name: Verify reviewed Alpha84 and approved source hashes
+        run: python scripts/validate_scheduler_release.py
+      - name: Run complete integration regression suite
+        run: python -m pytest -q --junitxml=build/h7-terminal-slot-tests.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h7-cancelled-slot-regressions-${{ matrix.python-version }}-${{ github.sha }}
+          path: build/h7-terminal-slot-tests.xml
+          if-no-files-found: warn
