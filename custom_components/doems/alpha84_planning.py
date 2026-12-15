@@ -391,10 +391,21 @@ def build_planner_preview(
 
     def _simulate_safety(
         schedule_stored_kwh: dict[str, float],
+        *, prior_trace: list[dict[str, Any]] | None = None,
+        changed_at: int = 0, through_index: int | None = None,
     ) -> list[dict[str, Any]]:
-        stored_kwh = start_stored_kwh
-        trace: list[dict[str, Any]] = []
-        for row in price_rows:
+        # The candidate changes only one charging window. Its preceding
+        # quarters have exactly the same source inputs and scheduled energy.
+        # Reuse that already evaluated prefix and stop after the deadline
+        # when only the deadline and preceding SOC are inspected. Keep all
+        # arithmetic on the affected quarters identical to a full replay.
+        if prior_trace is None:
+            stored_kwh = start_stored_kwh
+            trace: list[dict[str, Any]] = []
+        else:
+            trace = prior_trace[:changed_at]
+            stored_kwh = trace[-1]["stored_end_kwh"] if trace else start_stored_kwh
+        for row in price_rows[changed_at:through_index+1 if through_index is not None else None]:
             protection = (protected_intervals or {}).get(row["time"].isoformat())
             if protection is not None:
                 # Plan72 has already projected these immutable commitments.
@@ -483,6 +494,17 @@ def build_planner_preview(
                 }
             )
         return trace
+
+    def _trial_safety(schedule: dict[str, float], prior: list[dict[str, Any]],
+                      changed_at: int, deadline: int) -> list[dict[str, Any]]:
+        # Original Alpha84 60-minute decision route remains unchanged.
+        # Native quarter trial validation needs only the newly affected
+        # suffix through its deadline. This is a pure memoized replay,
+        # not a new acceptance threshold, ordering or price policy.
+        if interval_minutes != 15:
+            return _simulate_safety(schedule)
+        return _simulate_safety(schedule, prior_trace=prior,
+                                changed_at=changed_at, through_index=deadline)
 
     safety_schedule: dict[str, float] = {}
     if alpha84_hourly_safety is not None:
@@ -577,7 +599,7 @@ def build_planner_preview(
                         increment = power_kw * (seconds / 3600) * charge_eff
                         stamp = trace[j]["time"].isoformat()
                         trial_schedule[stamp] = trial_schedule.get(stamp, 0.0) + increment
-                    trial_trace = _simulate_safety(trial_schedule)
+                    trial_trace = _trial_safety(trial_schedule, trace, start_index, breach_index)
                     if (trial_trace[breach_index]["stored_end_kwh"]
                             >= reserve_target_stored_kwh - interval_epsilon
                             and all(trial_trace[j]["stored_end_kwh"]
@@ -616,7 +638,7 @@ def build_planner_preview(
 
             trial_schedule = dict(safety_schedule)
             trial_schedule[key] = existing + maximum_add
-            trial_trace = _simulate_safety(trial_schedule)
+            trial_trace = _trial_safety(trial_schedule, trace, candidate_index, breach_index)
             maximum_improvement = (
                 trial_trace[breach_index]["stored_end_kwh"] - breach_stored
             )
@@ -631,7 +653,7 @@ def build_planner_preview(
                     mid = (low + high) / 2.0
                     probe_schedule = dict(safety_schedule)
                     probe_schedule[key] = existing + mid
-                    probe_trace = _simulate_safety(probe_schedule)
+                    probe_trace = _trial_safety(probe_schedule, trace, candidate_index, breach_index)
                     improvement = (
                         probe_trace[breach_index]["stored_end_kwh"] - breach_stored
                     )
