@@ -15,9 +15,13 @@ jobs:
         python-version: ["3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Check every safety output against immutable Alpha 8.11
+        run: python scripts/verify_h8_preview_performance_parity.py
       - name: Profile current Alpha 8.11 source without Home Assistant or battery control
         run: python scripts/diagnose_h8_plan72_performance.py
       - uses: actions/upload-artifact@v4
