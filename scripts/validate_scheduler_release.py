@@ -23,7 +23,11 @@ PRESERVED_BLOBS["custom_components/doems/alpha84_planning.py"] = "e80b5a3c31cf95
 # H5.2 reviewed Alpha84 source handoff: keep original hourly oracle unchanged.
 PRESERVED_BLOBS["custom_components/doems/alpha84_bundle.py"] = "a60cadbf242b70c6c275bfc66bf03dd99aec3d3c"
 PRESERVED_BLOBS["custom_components/doems/alpha84_action_bridge.py"] = "abf789e567c0f98424d927e94cfc9d6eed425f02"
-PRESERVED_BLOBS["custom_components/doems/plan_store.py"] = "b6dfec3b0b5a2070167a7d107acaa6320a76c6a8"
+# Reviewed H7 manual terminal-slot repair on top of published Alpha 8.10.
+# Both allocator and persistent Store MUST agree about reusable manual slots.
+# The H7 Plan72 and Bridge implementation remains byte-identical.
+PRESERVED_BLOBS["custom_components/doems/plan_slot_assignment.py"] = "ca76ff02cca22c29be0d7f6ea490ddb270ad3250"
+PRESERVED_BLOBS["custom_components/doems/plan_store.py"] = "6c5b2dcf106270f149c67f533a63bf199d5460a9"
 PRESERVED_BLOBS["custom_components/doems/plan_store_adapter.py"] = "d4b4ae38cd309c5cb8538e89477cfb941da580d7"
 
 def validate():
