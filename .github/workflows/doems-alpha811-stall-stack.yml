@@ -1,0 +1,25 @@
+name: DOEMS Alpha 8.11 stalled worker Python stack evidence
+on:
+  push:
+    branches:
+      - doems3-alpha811-performance-baseline
+permissions:
+  contents: read
+jobs:
+  stacks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [no_solar_alternating_prices, no_solar_peak_load, no_solar_price_valleys, no_solar_fine_grained]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Record actual Python call stack at 20s, 40s and 60s
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          timeout 75s python -u -c 'import faulthandler,json,os;from scripts.reproduce_plan72_no_solar_stall import run_case;faulthandler.dump_traceback_later(20,repeat=True);print(json.dumps(run_case(os.environ["CASE"])),flush=True)' || test "$?" -eq 124
