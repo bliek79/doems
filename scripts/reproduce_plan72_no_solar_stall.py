@@ -16,6 +16,7 @@ sys.path.insert(0,str(ROOT/"scripts"))
 import importlib.util
 spec=importlib.util.spec_from_file_location("doems_78_planner",ROOT/"custom_components"/"doems"/"planner_72h.py")
 native=importlib.util.module_from_spec(spec)
+sys.modules[spec.name]=native
 spec.loader.exec_module(native)
 
 NOW=datetime(2026,12,15,8,15,tzinfo=timezone.utc)
