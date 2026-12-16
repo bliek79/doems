@@ -1,0 +1,20 @@
+name: DOEMS Alpha84 source-parity performance forensic (no production changes)
+on:
+  push:
+    branches:
+      - doems3-alpha84-source-parity-recovery
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+      - name: Profile frozen Alpha84 source and native quarter planner
+        run: python -u scripts/profile_alpha84_native_runtime.py
