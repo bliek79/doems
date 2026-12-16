@@ -50,7 +50,7 @@ def run_case(name):
     kwargs=dict(now=NOW,soc_percent=soc,capacity_kwh=7.1,
         min_soc_percent=10,reserve_percent=2,charge_efficiency=.92,
         discharge_efficiency=.92,max_charge_power_w=3200,max_discharge_power_w=3200,
-        minimum_trade_margin=.10,trade_enabled=True,execution_buffer_percent=2)
+        minimum_trade_margin=.10,trade_enabled=True)
     result=native.calculate_plan72(home,solar,prices,practical_windows=True,
         **kwargs)
     return dict(case=name,seconds=round(time.perf_counter()-start,3),
