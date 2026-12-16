@@ -29,13 +29,25 @@ It remains in the current branch until its effect on source parity,
 physical feasibility and tests is proven; it is **not** authorized as
 an alternative strategy.
 
-## Current experimental change
-Only the **unapproved DOEMS-specific exhaustive window-selection
-block** was removed from `alpha84_planning.py`; the original
-cheapest-feasible interval rule immediately following it remains.
-No other production source modified.
-This is **experimental** and may not be deployed without proving
-source equivalence and performance on real quarter-varying prices.
+## Investigated and rejected: interval-only source rollback
+The experimental deletion of the DOEMS quarter-window optimiser was tested
+and **reverted byte-for-byte** to published Alpha 8.11 because it violated
+the approved contiguous-window requirement: three fragmented actions were
+selected where one continuous executable window was required.
+The frozen-source hash gate also correctly rejected the change.
+Original hourly Alpha84 source tests passed but are insufficient to
+approve the native quarter result.
+
+Reproducible 288-distinct-price benchmark:
+- Published Alpha 8.11 source 12.855 s, full native Plan72 13.695 s.
+- Experimental interval-only source 16.401 s, native 17.225 s.
+- Published native `_simulate_safety` ran 3506 times; experiment 4251.
+- The physical safety reconciliation was <1 s in this scenario.
+
+This benchmark does **not** reproduce the live 581–623 second workload.
+Therefore the exact live bottleneck remains open and no production code
+change is approved. The source-parity restoration branch is a diagnostic
+record only; do not merge or publish it as a fix.
 
 ## Verification required
 1. Compare exact original Alpha84 reference outputs against DOEMS
